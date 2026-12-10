@@ -1,6 +1,10 @@
 # 智能任务管理系统（Node.js + React + Supabase）
 
-练习二成品项目：完成度对标《智能任务管理系统-开发部署操作手册》，代码已写好并本地跑通，你只需要填上自己的 Supabase 地址和密钥，然后推到 GitHub、部署到 Vercel。
+练习二成品项目：完成度对标《智能任务管理系统-开发部署操作手册》。代码、数据库、仓库、线上站点都已就位。
+
+- 线上地址：<https://task-manager-gsy123.vercel.app>
+- 代码仓库：<https://github.com/gsy1234-1/task-manager>
+- 数据库：Supabase 项目 `task-manager`（区域 Southeast Asia · Singapore）
 
 ![界面预览](docs/preview.png)
 
@@ -57,6 +61,8 @@ npm run dev        # 终端 2：前端 5173，自动代理 /api 到 3000
 
 ## 四、接上你自己的 Supabase（对应手册四、五章）
 
+> 这一步已经做完了（建表 SQL + 4 条 RLS 策略都已在线上库执行通过，`.env` 也已配好）。下面是完整操作留档，换项目或重做时照着走即可。
+
 1. 登录 <https://supabase.com> → New Project
    - Name：`task-manager`
    - Database Password：自设强密码并记下来
@@ -83,6 +89,8 @@ PORT=3000
 
 ## 五、推到 GitHub（对应手册第六章）
 
+> 已完成：仓库 <https://github.com/gsy1234-1/task-manager>（Public），`main` 分支最新提交包含全部代码，仓库内不含 `.env`。
+
 先在 GitHub 建仓库：右上角 + → New repository → 名称 `task-manager` → Public → **不要**勾 Add a README file → Create。
 
 然后把 PAT 当密码用（GitHub 已不支持账号密码推送）：
@@ -102,6 +110,9 @@ git push -u origin main
 推完去仓库页面确认一遍：**`.env` 不在文件列表里**（`.gitignore` 已经写好，但自己也要眼看确认）。
 
 ## 六、部署到 Vercel（对应手册第七章）
+
+> 已完成：项目 `task-manager` 部署在 Vercel（Hobby），生产环境变量 `SUPABASE_URL`、`SUPABASE_ANON_KEY` 已配好，站点 <https://task-manager-gsy123.vercel.app>，状态 Ready。
+> 未完成的部分只剩 7.4 绑定自定义域名——需要在域名服务商后台加 DNS 记录，见文末「部署档案」。
 
 1. <https://vercel.com> 用 GitHub 账号登录 → Add New → Project
 2. 找到 `task-manager` 仓库 → Import（Vercel 会自动读取 `vercel.json`，构建命令 `npm run build`、输出目录 `dist` 都不用改）
