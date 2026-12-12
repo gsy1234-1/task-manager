@@ -1,102 +1,80 @@
 # 智能任务管理系统（Node.js + React + Supabase）
 
-练习二成品项目：完成度对标《智能任务管理系统-开发部署操作手册》。代码、数据库、仓库、线上站点都已就位。
+练习二对应的完整源码工程，已经写好、可以直接跑、可以直接部署到 Vercel。
+数据库不是放在本地，而是放在 Supabase 云端 PostgreSQL 里，所以关掉浏览器再打开数据还在。
 
-- 线上地址：<https://task-manager-gsy123.vercel.app>
-- 代码仓库：<https://github.com/gsy1234-1/task-manager>
-- 数据库：Supabase 项目 `task-manager`（区域 Southeast Asia · Singapore）
+## 一、能做什么
 
-![界面预览](docs/preview.png)
-
-## 一、已实现的功能（对应手册第一章）
-
-- 顶部输入框写任务标题 + 优先级下拉（高 / 中 / 低），点「添加」入库
-- 任务列表按创建时间倒序（最新在最上面）
-- 每条任务显示：标题、优先级标签、创建时间、完成状态
-- 每条任务两个按钮：切换完成 / 未完成、删除
-- 已完成任务自动加删除线、整体变淡
-- 顶部按优先级筛选：全部 / 高 / 中 / 低
-- 右上角状态徽标实时显示当前数据源（Supabase 云端数据库 / 本地临时存储）
-- 附加：统计面板（任务总数、已完成、高优先级待办、完成率），比手册要求多一项，可作为课后拓展加分点
+- 输入框写任务标题，下拉框选优先级（高 / 中 / 低），点「添加」入库
+- 任务列表按创建时间倒序显示，最新的在最上面
+- 每条任务显示标题、优先级标签、完成状态、创建时间
+- 每条任务有「切换完成/未完成」圆形按钮和「删除」按钮
+- 已完成任务文字自动加删除线、颜色变淡
+- 顶部按优先级筛选：全部 / 高 / 中 / 低（筛选在数据库端完成，不是前端假过滤）
+- 右上角实时统计：总条数、已完成数、高优先级待办数
 
 ## 二、目录结构
 
 ```
 task-manager/
-├── client/                 # React 前端（Vite）
-│   ├── index.html
-│   └── src/
-│       ├── main.jsx
-│       ├── App.jsx         # 全部交互逻辑：增删改查、筛选、统计
-│       └── styles.css      # 界面样式
-├── server.js               # Express 后端 + Supabase 数据层（本地/云端双模式）
-├── api/index.js            # Vercel Serverless 入口
-├── supabase/
-│   ├── schema.sql          # 建表 SQL（对应手册 4.2）
-│   └── rls-policies.sql    # RLS 策略（对应手册 4.3，不跑写不进数据）
-├── vite.config.js
-├── vercel.json             # Vercel 构建与路由配置
-├── .env.example            # 环境变量模板
-├── .gitignore              # 已排除 .env / node_modules / dist
-└── README.md
+├─ src/                 前端（React + Vite）
+│  ├─ App.jsx           页面与全部交互逻辑
+│  ├─ api.js            统一的接口请求封装
+│  ├─ styles.css        界面样式
+│  └─ main.jsx          入口
+├─ server/              后端（Node.js + Express）
+│  ├─ db.js             Supabase 数据访问层（增删改查都在这里）
+│  ├─ app.js            REST 接口：/api/tasks 系列
+│  └─ index.js          本地启动入口（同时托管构建后的前端）
+├─ api/index.js         Vercel Serverless 入口（线上走这个文件）
+├─ supabase/schema.sql  建表 SQL + RLS 策略 SQL
+├─ vercel.json          Vercel 构建与路由配置
+├─ .env.example         环境变量模板
+└─ package.json
 ```
 
-## 三、本地运行（1 分钟看到效果）
+## 三、本地运行（3 步）
+
+前提：装好 Node.js LTS（https://nodejs.org 下载 LTS 版本，一路下一步，装完重开一个终端）。
 
 ```bash
+# 1. 进目录装依赖
 cd task-manager
 npm install
-npm run build      # 打包前端到 dist/
-npm start          # 启动 http://localhost:3000
+
+# 2. 配环境变量：复制一份 .env，填自己的 Supabase 凭据
+copy .env.example .env      # macOS/Linux 用 cp
+# 打开 .env，把 SUPABASE_URL 和 SUPABASE_ANON_KEY 换成自己的
+
+# 3. 起开发环境（后端 3001 + 前端 5173 一起跑）
+npm run dev
 ```
 
-开发时热更新用两个终端：
+浏览器打开 http://localhost:5173 即可。
 
-```bash
-npm start          # 终端 1：后端 3000
-npm run dev        # 终端 2：前端 5173，自动代理 /api 到 3000
-```
+只想本地跑一个生产版本看效果：`npm run build && npm start`，然后访问 http://localhost:3001。
 
-**先说清楚两种模式**：没配置 `.env` 时，后端自动退化为本地 JSON 存储（`data/tasks.json`），也就是手册第三章「先用临时数据库跑起来」的状态，界面右上角会显示「本地临时存储」。配置 Supabase 后自动切换到云端，提示变成「Supabase 云端数据库」，**代码一行都不用改**。
+## 四、Supabase 配置
 
-## 四、接上你自己的 Supabase（对应手册四、五章）
-
-> 这一步已经做完了（建表 SQL + 4 条 RLS 策略都已在线上库执行通过，`.env` 也已配好）。下面是完整操作留档，换项目或重做时照着走即可。
-
-1. 登录 <https://supabase.com> → New Project
-   - Name：`task-manager`
-   - Database Password：自设强密码并记下来
-   - Region：Southeast Asia (Singapore)（国内最快）
+1. 登录 https://supabase.com → New Project
+   - Name：task-manager
+   - Database Password：设一个强密码并记下来（走接口方式其实用不到）
+   - Region：Southeast Asia (Singapore)，国内访问最快
    - 等 1～2 分钟状态变 Active
-2. 左侧 **SQL Editor** → New query → 粘贴 `supabase/schema.sql` 全部内容 → Run，看到 `Success. No rows returned`
-3. 再新建一个 query → 粘贴 `supabase/rls-policies.sql` → Run（**这步不做，添加任务一定报 row-level security 错误**）
-4. 左侧齿轮（Project Settings）→ **API Keys**，复制两项：
-   - Project URL，形如 `https://xxxxxxxx.supabase.co`
-   - Publishable key，形如 `sb_publishable_xxxxxxxx`（**不要**复制 `sb_secret_` 开头的那把）
-5. 在项目根目录把 `.env.example` 复制成 `.env`，填进上面两个值：
+2. 左侧 SQL Editor → New query，把 `supabase/schema.sql` 里的内容整段粘进去 → Run
+   看到 `Success. No rows returned` 就成功了。
+3. **再跑一遍 RLS 策略那段 SQL**（同一个文件后半部分）。不做这步，写数据会报
+   `new row violates row-level security policy`。这是最容易踩的坑。
+4. 左侧齿轮 Project Settings → API Keys，复制两个值：
+   - Project URL：`https://xxxx.supabase.co`
+   - Publishable key：`sb_publishable_xxxx`
+   只认 `sb_publishable_` 开头的；`sb_secret_` 开头的保密密钥绝对不要用、不要提交到 GitHub。
+
+## 五、上传 GitHub
+
+先在 GitHub 建一个空仓库（Public，不要勾 Add a README file），然后在项目目录执行：
 
 ```bash
-cp .env.example .env
-```
-
-```ini
-SUPABASE_URL=https://你的项目ID.supabase.co
-SUPABASE_ANON_KEY=sb_publishable_你的key
-PORT=3000
-```
-
-6. 重启 `npm start`，右上角徽标变成「Supabase 云端数据库」即接通。加几条任务 → 去 Supabase 的 Table Editor 看 `tasks` 表，能看到数据就说明全链路通了；关掉浏览器再打开，数据还在。
-
-## 五、推到 GitHub（对应手册第六章）
-
-> 已完成：仓库 <https://github.com/gsy1234-1/task-manager>（Public），`main` 分支最新提交包含全部代码，仓库内不含 `.env`。
-
-先在 GitHub 建仓库：右上角 + → New repository → 名称 `task-manager` → Public → **不要**勾 Add a README file → Create。
-
-然后把 PAT 当密码用（GitHub 已不支持账号密码推送）：
-
-```bash
-cd task-manager
 git init
 git add .
 git commit -m "init: 智能任务管理系统"
@@ -105,50 +83,56 @@ git branch -M main
 git push -u origin main
 ```
 
-推送时用户名填 GitHub 用户名，密码粘贴 **Personal Access Token**（GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token，勾选 `repo` 权限，有效期选 30 天）。token 只显示一次，记得先存好。
+push 时如果要求登录：GitHub 2021 年后不接受账号密码，需要
+- 账号设置 → Developer settings → Personal access tokens → Tokens (classic) → Generate new token
+- 勾选 `repo` 权限，把生成的 token 当作密码用；或
+- 直接在弹窗里用浏览器授权登录
 
-推完去仓库页面确认一遍：**`.env` 不在文件列表里**（`.gitignore` 已经写好，但自己也要眼看确认）。
+`.env` 已经在 `.gitignore` 里，不会上传；推完去仓库页面确认一眼，看不到 .env 就对了。
 
-## 六、部署到 Vercel（对应手册第七章）
+## 六、部署到 Vercel
 
-> 已完成：项目 `task-manager` 部署在 Vercel（Hobby），生产环境变量 `SUPABASE_URL`、`SUPABASE_ANON_KEY` 已配好，站点 <https://task-manager-gsy123.vercel.app>，状态 Ready。
-> 未完成的部分只剩 7.4 绑定自定义域名——需要在域名服务商后台加 DNS 记录，见文末「部署档案」。
+1. 登录 https://vercel.com → Add New → Project → 选中 task-manager 仓库 → Import
+2. Framework 会自动识别为 Vite，构建命令 `npm run build`，输出目录 `dist`，不用改
+3. 展开 Environment Variables，**在点 Deploy 之前**加两条：
 
-1. <https://vercel.com> 用 GitHub 账号登录 → Add New → Project
-2. 找到 `task-manager` 仓库 → Import（Vercel 会自动读取 `vercel.json`，构建命令 `npm run build`、输出目录 `dist` 都不用改）
-3. 在 **Environment Variables** 里逐条添加，变量名一个字都不能改：
+   | Name | Value |
+   |---|---|
+   | `SUPABASE_URL` | https://你的项目ID.supabase.co |
+   | `SUPABASE_ANON_KEY` | sb_publishable_你的key |
 
-| Name | Value |
-| --- | --- |
-| `SUPABASE_URL` | `https://你的项目ID.supabase.co` |
-| `SUPABASE_ANON_KEY` | `sb_publishable_你的key` |
-
+   变量名必须一字不差，代码里就是按这两个名字读的；即使 Supabase 官方把它叫 Publishable key，变量名也不要改。
 4. 点 Deploy，等 1～3 分钟，拿到 `https://task-manager-xxx.vercel.app`
-5. 打开网址再加一条任务，回 Supabase Table Editor 能看到这条新数据 = 部署成功
-6. 绑定自己的域名：Project → Settings → Domains → Add，填 `姓名拼音+序号.rangzijigenghao.online`，然后按 Vercel 给的提示，去域名服务商加两条记录：一条 **CNAME** 指向 `cname.vercel-dns.com`，一条 **TXT** 用于域名验证（值以 Vercel 页面显示的为准，复制粘贴别手打）
+5. 打开网址加一条任务，回 Supabase 的 Table Editor 能看到这条数据 → 全链路通了
 
-## 七、常见报错不用慌（后端已经做了中文翻译）
+## 七、绑定自己的域名（7.4 节）
 
-| 页面提示 | 原因与处理 |
-| --- | --- |
-| 写入被行级安全策略(RLS)拦截 | 回 Supabase 跑 `supabase/rls-policies.sql` |
-| 找不到 tasks 表 | 回 Supabase 跑 `supabase/schema.sql` |
-| Supabase 密钥无效 | `SUPABASE_ANON_KEY` 填错，确认是 `sb_publishable_` 开头 |
-| 连不上 Supabase | `SUPABASE_URL` 写错，确认是 `https://项目ID.supabase.co` |
-| 部署后页面空白 / 接口 500 | Vercel 环境变量没配全或名字拼错，改完必须 Redeploy |
+Vercel 项目 → Settings → Domains → Add，填入
+`姓名拼音+序号.rangzijigenghao.online`（例如 `zhangsan01.rangzijigenghao.online`），
+按提示去域名商后台加两条解析记录：
 
-## 八、交给老师前的自检清单
+- `CNAME` 记录：主机记录填 `zhangsan01`，记录值填 `cname.vercel-dns.com`
+- `TXT` 记录：用于域名归属验证，值以 Vercel 页面显示的 `_vercel` 那条为准，复制粘贴即可
 
-- [x] 能添加、完成、删除、筛选任务（本地已实测通过）
-- [x] 数据写入 Supabase 的 `tasks` 表
-- [x] GitHub 仓库有完整代码，且没有 `.env`
-- [x] Vercel 网址能正常打开
-- [x] 在 Vercel 网址加任务，Supabase 里能看到
-- [x] 关闭浏览器重开，数据还在
+DNS 生效一般 10 分钟内，Vercel 的 Domains 页面变成 Valid Configuration 就说明生效了。
 
-## 九、课后拓展（已预留空间）
+## 八、验证清单
 
-- 加「截止日期」字段：`tasks` 表加 `due_date date`，列表里比较 `new Date()` 标红逾期
-- 标题模糊搜索：后端 `GET /api/tasks?q=xxx`，用 Supabase 的 `.ilike('title', '%xxx%')`
-- 统计面板已经做了（总数 / 已完成 / 高优先级剩余 / 完成率）
-- 登录隔离：接 Supabase Auth，把 RLS 策略改成 `auth.uid() = user_id`
+- [ ] 本地 / 预览页能添加、切换完成、删除、筛选
+- [ ] Supabase Table Editor 里能看到 tasks 表和刚加的数据
+- [ ] GitHub 仓库里有完整代码
+- [ ] GitHub 仓库里**没有** `.env`
+- [ ] Vercel 域名能正常打开
+- [ ] 在 Vercel 网址加一条任务，Supabase 里能看到
+- [ ] 关掉浏览器再打开，数据还在
+
+## 九、常见问题
+
+| 现象 | 原因与处理 |
+|---|---|
+| `new row violates row-level security policy` | RLS 策略没跑全，回到 schema.sql 把 4 条 create policy 重跑 |
+| `relation "tasks" does not exist` | 表没建成功，重跑建表 SQL，或去 Table Editor 确认 |
+| 接口 500，提示缺少环境变量 | `.env` 没建或变量名写错；Vercel 上则是环境变量没配，改完要 Redeploy |
+| 本地预览有数据、Vercel 上没有 | 两边连的不是同一个 Supabase 项目，核对项目 ID |
+| 绑定域名一直 Pending | DNS 没生效或 CNAME/TXT 值填错，用 `nslookup 你的域名` 检查 |
+| 旧的 eyJ 开头 anon key 快停用 | 换成 `sb_publishable_...`，替换 .env 和 Vercel 环境变量即可，代码不用动 |
